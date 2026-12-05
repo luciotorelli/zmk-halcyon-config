@@ -37,6 +37,15 @@ static uint8_t cbuf[LV_CANVAS_BUF_SIZE(CANVAS_W, CANVAS_H, 8, LV_DRAW_BUF_STRIDE
 static lv_obj_t *canvas;
 
 static struct parrot_state shown = {.battery = 255}; /* forces the first draw */
+
+static const struct parrot_opts opts = {
+    .right_battery = IS_ENABLED(CONFIG_HALCYON_PARROT_SHOW_RIGHT_BATTERY),
+    .mode = IS_ENABLED(CONFIG_HALCYON_PARROT_SHOW_MODE),
+    .percent = IS_ENABLED(CONFIG_HALCYON_PARROT_BATTERY_PERCENT),
+    .invert = IS_ENABLED(CONFIG_HALCYON_PARROT_INVERT),
+    .layer_art = {CONFIG_HALCYON_PARROT_LAYER0_ART, CONFIG_HALCYON_PARROT_LAYER1_ART,
+                  CONFIG_HALCYON_PARROT_LAYER2_ART, CONFIG_HALCYON_PARROT_LAYER3_ART},
+};
 static struct parrot_state cur;
 
 static void redraw_if_changed(void) {
@@ -44,7 +53,7 @@ static void redraw_if_changed(void) {
         return;
     }
     const uint32_t stride = lv_draw_buf_width_to_stride(CANVAS_W, LV_COLOR_FORMAT_L8);
-    parrot_render(cbuf, stride, &cur);
+    parrot_render_opts(cbuf, stride, &cur, &opts);
     lv_obj_invalidate(canvas);
     shown = cur;
 }

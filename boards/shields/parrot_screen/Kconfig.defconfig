@@ -6,9 +6,65 @@ config HALCYON_PARROT_SCREEN
     select LV_USE_IMAGE
     select LV_USE_CANVAS
 
+if HALCYON_PARROT_SCREEN
+
+# What the screen shows. Written by the keyboard app (config/dori-settings.json); the defaults
+# are the original look.
+
+config HALCYON_PARROT_SHOW_RIGHT_BATTERY
+    bool "Show the other half's battery (the R row)"
+    default y
+
+config HALCYON_PARROT_SHOW_MODE
+    bool "Show where the keys go: DONGLE, BT n, PAIR n, CABLE or LOST"
+    default y
+
+config HALCYON_PARROT_BATTERY_PERCENT
+    bool "Show the battery as a number next to the icon (n = icon only)"
+    default y
+
+config HALCYON_PARROT_INVERT
+    bool "Invert the screen: white panel, black ink"
+
+config HALCYON_PARROT_LAYER0_ART
+    int "Conure on layer 1 (0 sitting, 1 hanging, 2 wings up, 3 two snuggled)"
+    range 0 3
+    default 0
+
+config HALCYON_PARROT_LAYER1_ART
+    int "Conure on layer 2"
+    range 0 3
+    default 3
+
+config HALCYON_PARROT_LAYER2_ART
+    int "Conure on layer 3"
+    range 0 3
+    default 2
+
+config HALCYON_PARROT_LAYER3_ART
+    int "Conure on layer 4"
+    range 0 3
+    default 3
+
+endif # HALCYON_PARROT_SCREEN
+
 config HALCYON_PAIR_LIGHT
     bool "Pairing light: one underglow LED blinks blue while the dongle pairs, green once connected"
     default y
     depends on ZMK_RGB_UNDERGLOW && ZMK_CENTRAL_STATES_RELAY && !ZMK_SPLIT_ROLE_CENTRAL
+
+if HALCYON_PAIR_LIGHT
+
+config HALCYON_PAIR_LIGHT_PAIRING_COLOR
+    hex "Pairing light colour while pairing, 0xRRGGBB (blinks)"
+    range 0x0 0xffffff
+    default 0x000030
+
+config HALCYON_PAIR_LIGHT_CONNECTED_COLOR
+    hex "Pairing light colour once connected, 0xRRGGBB (held 3 s)"
+    range 0x0 0xffffff
+    default 0x003000
+
+endif # HALCYON_PAIR_LIGHT
 
 endif # SHIELD_PARROT_SCREEN

@@ -1,0 +1,18 @@
+if SHIELD_DORI_SETTINGS
+
+config DORI_LIGHTS_STAMP
+    int "Lights stamp: when it differs from the one saved on the board, the start values win once"
+    default 0
+    help
+      ZMK saves the underglow state (on/off, effect, colour, speed) and loads it over the
+      ZMK_RGB_UNDERGLOW_*_START values at every boot, so new start values only show on a board
+      with nothing saved. The keyboard app writes a new stamp when you save Lights with
+      "apply on next start"; the first boot of that firmware then applies the start values
+      over the saved state once, and saves the stamp. 0 = never.
+
+config DORI_LIGHTS_APPLY
+    bool "Apply the lights start values once when DORI_LIGHTS_STAMP changes"
+    default y
+    depends on ZMK_RGB_UNDERGLOW && SETTINGS && DORI_LIGHTS_STAMP != 0
+
+endif # SHIELD_DORI_SETTINGS

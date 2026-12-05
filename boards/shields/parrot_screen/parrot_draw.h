@@ -35,8 +35,24 @@ enum parrot_mode {
     PARROT_MODE_PAIRING = 4, /* the selected Bluetooth profile is open: advertising, waiting to pair */
 };
 
+/* What the screen shows, from the HALCYON_PARROT_* Kconfig options (config/dori-settings.json
+ * in the keyboard app). parrot_default_opts is the original look. */
+struct parrot_opts {
+    bool right_battery;   /* the R row with the other half's battery */
+    bool mode;            /* the DONGLE / BT n / PAIR n / CABLE / LOST pill */
+    bool percent;         /* the battery as a number next to the icon; false = icon only */
+    bool invert;          /* white panel and black ink, everything swapped */
+    uint8_t layer_art[4]; /* which conure (0 sitting, 1 hanging, 2 wings up, 3 two) per layer */
+};
+
+extern const struct parrot_opts parrot_default_opts;
+
 /* Draws the whole screen into an 8-bit (L8) landscape buffer, PARROT_PH wide and PARROT_PW
  * tall with the given row stride. 0x00 = black, 0xFF = white. The portrait picture is rotated
  * 90 degrees counter-clockwise, the same mapping lv_draw_sw_rotate(…, LV_DISPLAY_ROTATION_90)
  * gives the stock splitkb screen. */
+void parrot_render_opts(uint8_t *buf, int stride, const struct parrot_state *s,
+                        const struct parrot_opts *o);
+
+/* parrot_render_opts with parrot_default_opts */
 void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s);

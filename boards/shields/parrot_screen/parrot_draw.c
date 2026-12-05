@@ -147,7 +147,7 @@ static void draw_art_at(const struct art *a, int x, int y, bool haloed) {
 
 /* one battery row: side letter, body with five 20% cells and a nub, this half's USB mark
  * inside the body, the percentage right-aligned at x 85 ("100%" = x 43..85), "--" if unknown */
-static void battery_row(int y, char side, uint8_t level, uint8_t usb) {
+static void battery_row(int y, char side, uint8_t level, uint8_t usb, bool percent) {
     char tmp[6];
     tmp[0] = side;
     tmp[1] = 0;
@@ -156,7 +156,7 @@ static void battery_row(int y, char side, uint8_t level, uint8_t usb) {
     box(BAT_X, y, BAT_W, BAT_H, true);
     rect(BAT_X + BAT_W, y + 4, 2, BAT_H - 8, true);
     if (level == PARROT_BATTERY_UNKNOWN) {
-        text("--", 86, y, 2, true, RIGHT, 1);
+        text("--", percent ? 86 : 62, y, 2, true, RIGHT, 1);
         return;
     }
     int bat = level > 100 ? 100 : level;
@@ -170,6 +170,9 @@ static void battery_row(int y, char side, uint8_t level, uint8_t usb) {
         draw_art_at(&pc_art, BAT_X + 7, y + 2, true);
     }
 
+    if (!percent) {
+        return; /* icon only: the five cells say it */
+    }
     int n = 0;
     if (bat >= 100) {
         tmp[n++] = '1';
@@ -244,15 +247,29 @@ static void mode_row(const struct parrot_state *s) {
     text(label, 44, MODE_Y + 3, 2, !live, CENTER, 1);
 }
 
-void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
+const struct parrot_opts parrot_default_opts = {
+    .right_battery = true,
+    .mode = true,
+    .percent = true,
+    .invert = false,
+    .layer_art = {0, 3, 2, 3}, /* LOWER shows the pair too */
+};
+
+void parrot_render_opts(uint8_t *buf, int stride, const struct parrot_state *s,
+                        const struct parrot_opts *o) {
     g_buf = buf;
     g_stride = stride;
 
     rect(0, 0, PARROT_PW, PARROT_PH, false);
 
-    battery_row(2, 'L', s->battery, s->usb);
-    battery_row(19, 'R', s->link ? s->battery_right : PARROT_BATTERY_UNKNOWN, PARROT_USB_NONE);
-    mode_row(s);
+    battery_row(2, 'L', s->battery, s->usb, o->percent);
+    if (o->right_battery) {
+        battery_row(19, 'R', s->link ? s->battery_right : PARROT_BATTERY_UNKNOWN, PARROT_USB_NONE,
+                    o->percent);
+    }
+    if (o->mode) {
+        mode_row(s);
+    }
 
     /* black panel: big white layer number on the left, the layer's conure on the right */
     rect(0, 62, PARROT_PW, PARROT_PH - 62, true);
@@ -261,6 +278,19 @@ void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
     glyph2xy(num, 2 * 4, 70, 8, 12, false); /* 40x84 at x 4..43, y 70..153 */
     text(layer < 4 ? layer_names[layer] : "", 24, 161, 1, false, CENTER, 2);
     rect(4, 171, 40, 1, false);
-    static const uint8_t art_for_layer[] = {0, 3, 2, 3}; /* LOWER shows the pair too */
-    draw_art(&conure_art[layer < 4 ? art_for_layer[layer] : 0], false);
+    uint8_t art = layer < 4 ? o->layer_art[layer] : 0;
+    draw_art(&conure_art[art < 4 ? art : 0], false);
+
+    if (o->invert) {
+        for (int x = 0; x < PARROT_PW; x++) {
+            uint8_t *row = &buf[x * stride];
+            for (int y = 0; y < PARROT_PH; y++) {
+                row[y] ^= 0xFF;
+            }
+        }
+    }
+}
+
+void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
+    parrot_render_opts(buf, stride, s, &parrot_default_opts);
 }

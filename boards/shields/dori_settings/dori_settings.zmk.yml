@@ -1,0 +1,5 @@
+file_format: "1"
+id: dori_settings
+name: Dori keyboard app settings (lights stamp)
+type: shield
+url: https://github.com/luciotorelli/zmk-halcyon-config

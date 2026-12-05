@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "lights": {
+    "onAtStart": false,
+    "autoOffUsb": true,
+    "autoOffIdle": false,
+    "idleSeconds": 30,
+    "effect": "swirl",
+    "hue": 0,
+    "saturation": 100,
+    "brightness": 50,
+    "minBrightness": 0,
+    "maxBrightness": 50,
+    "speed": 3,
+    "hueStep": 10,
+    "saturationStep": 10,
+    "brightnessStep": 10,
+    "applyStamp": 0
+  },
+  "pairLight": {
+    "enabled": true,
+    "pairing": "#000030",
+    "connected": "#003000"
+  },
+  "display": {
+    "rightBattery": true,
+    "mode": true,
+    "batteryPercent": true,
+    "invert": false,
+    "layerArt": [
+      0,
+      3,
+      2,
+      3
+    ]
+  }
+}

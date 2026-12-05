@@ -3,8 +3,9 @@
  * says what the dongle's Bluetooth profile is doing, from the state the dongle relays
  * (csr_relay, zmk_central_states_changed).
  *
- *   pairing (BLE output, profile open/not bonded)  -> pixel 0 blinks blue, ~1 Hz
- *   pairing ends with the profile connected        -> pixel 0 solid green for 3 s, then off
+ *   pairing (BLE output, profile open/not bonded)  -> pixel 0 blinks (blue by default), ~1 Hz
+ *   pairing ends with the profile connected        -> pixel 0 solid (green) for 3 s, then off
+ * The two colours are HALCYON_PAIR_LIGHT_PAIRING_COLOR / _CONNECTED_COLOR.
  *   anything else                                  -> the light leaves the strip alone
  *
  * Underglow wins: while rgb_underglow is on, its 50 ms tick owns every pixel, so the light
@@ -37,7 +38,12 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define BLINK_HALF K_MSEC(500)   /* 500 ms on, 500 ms off = 1 Hz */
 #define DONE_HOLD K_MSEC(3000)   /* green after connecting */
 #define POWER_SETTLE K_MSEC(60)  /* EXT_POWER init-delay-ms is 50 */
-#define LEVEL 0x30               /* ~19 %, under the 50 % underglow cap */
+/* 0xRRGGBB from config/dori-settings.json; defaults blue 0x30 and green 0x30 (~19 %) */
+#define PAIRING_RGB CONFIG_HALCYON_PAIR_LIGHT_PAIRING_COLOR
+#define CONNECTED_RGB CONFIG_HALCYON_PAIR_LIGHT_CONNECTED_COLOR
+#define R_OF(c) (((c) >> 16) & 0xFF)
+#define G_OF(c) (((c) >> 8) & 0xFF)
+#define B_OF(c) ((c) & 0xFF)
 
 static const struct device *const strip = DEVICE_DT_GET(STRIP_NODE);
 #if HAS_EXT_POWER
@@ -133,7 +139,7 @@ static void pair_light_tick(struct k_work *work) {
         if (lit) {
             put(0, 0, 0);
         } else {
-            put(0, 0, LEVEL);
+            put(R_OF(PAIRING_RGB), G_OF(PAIRING_RGB), B_OF(PAIRING_RGB));
         }
         k_work_reschedule_for_queue(zmk_workqueue_lowprio_work_q(), &light_work, BLINK_HALF);
         return;
@@ -143,7 +149,7 @@ static void pair_light_tick(struct k_work *work) {
     if (!done_armed) {
         showing = LIGHT_CONNECTED;
         done_armed = true;
-        put(0, LEVEL, 0);
+        put(R_OF(CONNECTED_RGB), G_OF(CONNECTED_RGB), B_OF(CONNECTED_RGB));
         k_work_reschedule_for_queue(zmk_workqueue_lowprio_work_q(), &light_work, DONE_HOLD);
         return;
     }
