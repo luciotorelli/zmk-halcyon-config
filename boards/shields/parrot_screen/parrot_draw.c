@@ -184,7 +184,8 @@ static void battery_row(int y, char side, uint8_t level, uint8_t usb) {
 }
 
 /* where the keys are going: a black pill with white words while typing goes somewhere, an
- * outline when it can not (Bluetooth device away, dashed; or this half lost the dongle) */
+ * outline when it can not (Bluetooth device away, dashed; pairing, a solid double line;
+ * or this half lost the dongle) */
 #define MODE_Y 37
 #define MODE_H 20
 
@@ -199,6 +200,16 @@ static void mode_row(const struct parrot_state *s) {
         label = "DONGLE";
     } else if (s->mode == PARROT_MODE_CABLE) {
         label = "CABLE";
+    } else if (s->mode == PARROT_MODE_PAIRING) {
+        tmp[0] = 'P';
+        tmp[1] = 'A';
+        tmp[2] = 'I';
+        tmp[3] = 'R';
+        tmp[4] = ' ';
+        tmp[5] = '1' + (s->profile < 9 ? s->profile : 8);
+        tmp[6] = 0;
+        label = tmp;
+        live = false;
     } else {
         tmp[0] = 'B';
         tmp[1] = 'T';
@@ -216,7 +227,13 @@ static void mode_row(const struct parrot_state *s) {
         rect(3, MODE_Y + MODE_H - 1, 82, 1, true);
         rect(2, MODE_Y + 1, 1, MODE_H - 2, true);
         rect(85, MODE_Y + 1, 1, MODE_H - 2, true);
-        if (s->link) {
+        if (s->link && s->mode == PARROT_MODE_PAIRING) {
+            /* solid double outline: the profile is open and advertising, waiting to pair */
+            rect(5, MODE_Y + 2, 78, 1, true);
+            rect(5, MODE_Y + MODE_H - 3, 78, 1, true);
+            rect(4, MODE_Y + 3, 1, MODE_H - 6, true);
+            rect(83, MODE_Y + 3, 1, MODE_H - 6, true);
+        } else if (s->link) {
             /* dashed inner line: profile selected, waiting for its device */
             for (int x = 6; x < 82; x += 4) {
                 rect(x, MODE_Y + 2, 2, 1, true);

@@ -28,6 +28,7 @@ int main(int argc, char **argv) {
     dump(dir, "bt2-away-charge-100-7", (struct parrot_state){100, true, 2, PARROT_USB_POWER, 7, PARROT_MODE_BT_AWAY, 1});
     dump(dir, "lost-12", (struct parrot_state){12, false, 3, PARROT_USB_PC, 55, PARROT_MODE_DONGLE, 0});
     dump(dir, "cable-90-right-unknown", (struct parrot_state){90, true, 0, PARROT_USB_PC, PARROT_BATTERY_UNKNOWN, PARROT_MODE_CABLE, 0});
+    dump(dir, "pair3-battery-60-80", (struct parrot_state){60, true, 1, PARROT_USB_NONE, 80, PARROT_MODE_PAIRING, 2});
     dump(dir, "bt5-5-0", (struct parrot_state){5, true, 0, PARROT_USB_NONE, 0, PARROT_MODE_BT, 4});
     return 0;
 }

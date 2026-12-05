@@ -157,7 +157,11 @@ static struct relay_state relay_get_state(const zmk_event_t *eh) {
     };
     /* USB out = typing goes through the dongle's cable; BLE = one of the dongle's BT profiles */
     if (csr_cache_get_transport() == ZMK_TRANSPORT_BLE) {
-        s.mode = csr_cache_get_flag(CSR_FLAG_CONNECTED) ? PARROT_MODE_BT : PARROT_MODE_BT_AWAY;
+        if (!csr_cache_get_flag(CSR_FLAG_BONDED)) {
+            s.mode = PARROT_MODE_PAIRING; /* open profile: advertising for a new device */
+        } else {
+            s.mode = csr_cache_get_flag(CSR_FLAG_CONNECTED) ? PARROT_MODE_BT : PARROT_MODE_BT_AWAY;
+        }
     }
     uint8_t you = csr_cache_get_you();
     if (you < CSR_BATT_SLOTS) {

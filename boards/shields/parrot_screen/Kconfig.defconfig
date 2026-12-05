@@ -6,4 +6,9 @@ config HALCYON_PARROT_SCREEN
     select LV_USE_IMAGE
     select LV_USE_CANVAS
 
+config HALCYON_PAIR_LIGHT
+    bool "Pairing light: one underglow LED blinks blue while the dongle pairs, green once connected"
+    default y
+    depends on ZMK_RGB_UNDERGLOW && ZMK_CENTRAL_STATES_RELAY && !ZMK_SPLIT_ROLE_CENTRAL
+
 endif # SHIELD_PARROT_SCREEN

@@ -32,6 +32,7 @@ enum parrot_mode {
     PARROT_MODE_BT = 1,      /* typing to a Bluetooth profile that is connected */
     PARROT_MODE_BT_AWAY = 2, /* a Bluetooth profile is selected but its device is not connected */
     PARROT_MODE_CABLE = 3,   /* a half is the main half and types over its own USB cable */
+    PARROT_MODE_PAIRING = 4, /* the selected Bluetooth profile is open: advertising, waiting to pair */
 };
 
 /* Draws the whole screen into an 8-bit (L8) landscape buffer, PARROT_PH wide and PARROT_PW
