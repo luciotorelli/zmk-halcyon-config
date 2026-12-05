@@ -1,5 +1,5 @@
-/* Parrot screen for the Halcyon e-paper, 88x184 portrait: battery, USB power, link and the
- * active layer, with a different green-cheeked conure for each layer. */
+/* Parrot screen for the Halcyon e-paper, 88x184 portrait: battery, USB power or PC, link and
+ * the active layer, with a different green-cheeked conure for each layer. */
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -12,7 +12,13 @@ struct parrot_state {
     uint8_t battery; /* 0..100 */
     bool link;       /* peripheral connected to the dongle */
     uint8_t layer;   /* active layer index, 0-based */
-    bool usb;        /* this half is powered over USB */
+    uint8_t usb;     /* enum parrot_usb */
+};
+
+enum parrot_usb {
+    PARROT_USB_NONE = 0,  /* on battery */
+    PARROT_USB_POWER = 1, /* USB power only: a charger or a charge-only cable */
+    PARROT_USB_PC = 2,    /* a computer enumerated this half over USB (data connection) */
 };
 
 /* Draws the whole screen into an 8-bit (L8) landscape buffer, PARROT_PH wide and PARROT_PW

@@ -52,7 +52,7 @@ static const uint8_t *glyph_rows(char ch) {
 }
 
 /* x2 = twice the left edge, so half-pixel centring rounds like Math.round in the mockup */
-static void glyph2(char ch, int x2, int y, int s, bool black) {
+static void glyph2xy(char ch, int x2, int y, int sx, int sy, bool black) {
     const uint8_t *rows = glyph_rows(ch);
     if (!rows) {
         return;
@@ -60,11 +60,13 @@ static void glyph2(char ch, int x2, int y, int s, bool black) {
     for (int r = 0; r < 7; r++) {
         for (int k = 0; k < 5; k++) {
             if (rows[r] & (0x10 >> k)) {
-                rect((x2 + 2 * k * s + 1) >> 1, y + r * s, s, s, black);
+                rect((x2 + 2 * k * sx + 1) >> 1, y + r * sy, sx, sy, black);
             }
         }
     }
 }
+
+static void glyph2(char ch, int x2, int y, int s, bool black) { glyph2xy(ch, x2, y, s, s, black); }
 
 enum align { LEFT, CENTER, RIGHT };
 
@@ -129,7 +131,7 @@ static const char *const layer_names[] = {"BASE", "LOWER", "RAISE", "BOTH"};
 /* battery body, portrait coordinates */
 #define BAT_X 2
 #define BAT_Y 9
-#define BAT_W 32
+#define BAT_W 23
 #define BAT_H 16
 
 void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
@@ -139,19 +141,23 @@ void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
 
     rect(0, 0, PARROT_PW, PARROT_PH, false);
 
-    /* battery: outlined body with five cells, a nub, the percentage right-aligned */
+    /* battery: outlined body with five 20% cells and a nub (x 2..26), the percentage
+     * right-aligned (x 43..85 for "100%"), and between them the PC mark (x 29..39) */
     int bat = s->battery > 100 ? 100 : s->battery;
     int cells = (bat + 19) / 20;
     box(BAT_X, BAT_Y, BAT_W, BAT_H, true);
     for (int i = 0; i < 5; i++) {
-        int x = BAT_X + 2 + i * 6;
+        int x = BAT_X + 2 + i * 4;
         if (i < cells) {
-            rect(x, BAT_Y + 2, 4, BAT_H - 4, true);
+            rect(x, BAT_Y + 2, 3, BAT_H - 4, true);
         }
     }
     rect(BAT_X + BAT_W, BAT_Y + 4, 2, BAT_H - 8, true);
-    if (s->usb) {
-        draw_art_haloed(&bolt_art);
+    if (s->usb != PARROT_USB_NONE) {
+        draw_art_haloed(&bolt_art); /* any USB power, charger or PC */
+    }
+    if (s->usb == PARROT_USB_PC) {
+        draw_art(&pc_art, true); /* a computer sees this half over USB */
     }
     int n = 0;
     if (bat >= 100) {
@@ -173,8 +179,8 @@ void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
     rect(0, 62, PARROT_PW, PARROT_PH - 62, true);
     uint8_t layer = s->layer;
     char num = layer < 9 ? '1' + layer : '9';
-    glyph2(num, 2 * 4, 76, 8, false); /* 40x56 at x 4..43 */
-    text(layer < 4 ? layer_names[layer] : "", 24, 142, 1, false, CENTER, 2);
-    rect(4, 152, 40, 1, false);
+    glyph2xy(num, 2 * 4, 70, 8, 12, false); /* 40x84 at x 4..43, y 70..153 */
+    text(layer < 4 ? layer_names[layer] : "", 24, 161, 1, false, CENTER, 2);
+    rect(4, 171, 40, 1, false);
     draw_art(&conure_art[layer < 4 ? layer : 0], false);
 }

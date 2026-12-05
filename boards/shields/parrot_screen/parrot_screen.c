@@ -1,7 +1,7 @@
 /*
  * Halcyon e-paper status screen, with a conure per layer, for the left (peripheral) half.
- * Battery, USB power and link come from this half, the active layer from the dongle through
- * zmk-central-states-relay. The screen is only redrawn when what it shows changes.
+ * Battery, USB (power only or a computer) and link come from this half, the active layer
+ * from the dongle through zmk-central-states-relay. The screen is only redrawn when what it shows changes.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -47,36 +47,65 @@ static void redraw_if_changed(void) {
     shown = cur;
 }
 
-/* ---- battery and USB power (this half) ---- */
+/* ---- battery (this half) ---- */
 
 struct battery_state {
     uint8_t level;
-    bool usb;
 };
-
-static bool usb_powered(void) {
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-    return zmk_usb_is_powered();
-#else
-    return false;
-#endif
-}
 
 static void battery_update_cb(struct battery_state state) {
     cur.battery = state.level;
-    cur.usb = state.usb;
     redraw_if_changed();
 }
 
 static struct battery_state battery_get_state(const zmk_event_t *eh) {
-    return (struct battery_state){.level = zmk_battery_state_of_charge(), .usb = usb_powered()};
+    return (struct battery_state){.level = zmk_battery_state_of_charge()};
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(parrot_battery, struct battery_state, battery_update_cb,
                             battery_get_state)
 ZMK_SUBSCRIPTION(parrot_battery, zmk_battery_state_changed);
+
+/* ---- USB: none, power only, or a computer (this half) ----
+ *
+ * The left half runs the USB device stack (CONFIG_USB_DEVICE_STACK=y) even as a split
+ * peripheral, so a computer enumerates it and sets its configuration. zmk_usb_is_hid_ready()
+ * is true only after USB_DC_CONFIGURED was seen since the cable went in, so a charger or a
+ * charge-only cable (power, maybe a bus suspend, never a configuration) stays "power only".
+ * Plugging into a computer walks through connected -> reset -> configured within a second;
+ * the state is read 1.5 s after the last USB event, so the e-paper refreshes once, not twice.
+ * Typing still goes through the dongle either way: PC only means a computer sees this half. */
+
+static uint8_t usb_state(void) {
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-ZMK_SUBSCRIPTION(parrot_battery, zmk_usb_conn_state_changed);
+    if (!zmk_usb_is_powered()) {
+        return PARROT_USB_NONE;
+    }
+    return zmk_usb_is_hid_ready() ? PARROT_USB_PC : PARROT_USB_POWER;
+#else
+    return PARROT_USB_NONE;
+#endif
+}
+
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#define USB_SETTLE K_MSEC(1500)
+
+static void usb_settled(struct k_work *work) {
+    cur.usb = usb_state();
+    redraw_if_changed();
+}
+
+static K_WORK_DELAYABLE_DEFINE(usb_work, usb_settled);
+
+static int parrot_usb_listener(const zmk_event_t *eh) {
+    if (zmk_display_is_initialized()) {
+        k_work_reschedule_for_queue(zmk_display_work_q(), &usb_work, USB_SETTLE);
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(parrot_usb, parrot_usb_listener);
+ZMK_SUBSCRIPTION(parrot_usb, zmk_usb_conn_state_changed);
 #endif
 
 /* ---- link to the dongle ---- */
@@ -129,13 +158,17 @@ lv_obj_t *zmk_display_status_screen(void) {
 
     cur.link = zmk_split_bt_peripheral_is_connected();
     cur.battery = zmk_battery_state_of_charge();
-    cur.usb = usb_powered();
+    cur.usb = usb_state();
     cur.layer = 0;
     redraw_if_changed();
 
     parrot_battery_init();
     parrot_link_init();
     parrot_layer_init();
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+    /* a computer may finish setting the half up just after boot: look again once it settles */
+    k_work_reschedule_for_queue(zmk_display_work_q(), &usb_work, USB_SETTLE);
+#endif
 
     return screen;
 }

@@ -14,3 +14,5 @@ struct art {
 extern const struct art conure_art[4];
 /* Lightning bolt shown on the battery while USB power is present. */
 extern const struct art bolt_art;
+/* Tiny monitor with "PC" on it, shown while a computer has set this half up over USB (data). */
+extern const struct art pc_art;
