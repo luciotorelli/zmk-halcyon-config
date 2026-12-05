@@ -1,4 +1,5 @@
-/* Design F ("parrot badge") renderer for the Halcyon e-paper, 88x184 portrait. */
+/* Parrot screen for the Halcyon e-paper, 88x184 portrait: battery, USB power, link and the
+ * active layer, with a different green-cheeked conure for each layer. */
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -6,10 +7,12 @@
 #define PARROT_PW 88  /* portrait width  = landscape height */
 #define PARROT_PH 184 /* portrait height = landscape width  */
 
+/* All fields are one byte so memcmp() on the struct is safe (no padding). */
 struct parrot_state {
     uint8_t battery; /* 0..100 */
     bool link;       /* peripheral connected to the dongle */
     uint8_t layer;   /* active layer index, 0-based */
+    bool usb;        /* this half is powered over USB */
 };
 
 /* Draws the whole screen into an 8-bit (L8) landscape buffer, PARROT_PH wide and PARROT_PW

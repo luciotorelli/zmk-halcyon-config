@@ -1,5 +1,5 @@
 /*
- * Design F ("parrot badge") for the splitkb Halcyon e-paper.
+ * Parrot screen for the splitkb Halcyon e-paper.
  * Pure pixel code (no LVGL), so the same file is compiled on the host to preview it.
  * SPDX-License-Identifier: MIT
  */
@@ -90,7 +90,47 @@ static void bitmap(const struct pbm *p, bool black) {
     }
 }
 
+static inline bool art_ink(const struct art *a, int x, int y) {
+    if (x < 0 || y < 0 || x >= a->w || y >= a->h) {
+        return false;
+    }
+    return a->rows[y][x] == '#'; /* every row is exactly w characters */
+}
+
+static void draw_art(const struct art *a, bool black) {
+    for (int y = 0; y < a->h; y++) {
+        for (int x = 0; x < a->w; x++) {
+            if (art_ink(a, x, y)) {
+                put(a->x + x, a->y + y, black);
+            }
+        }
+    }
+}
+
+/* the art in black with a 1 px white halo, so it reads on full and on empty cells */
+static void draw_art_haloed(const struct art *a) {
+    for (int y = -1; y <= a->h; y++) {
+        for (int x = -1; x <= a->w; x++) {
+            bool near = false;
+            for (int dy = -1; dy <= 1 && !near; dy++) {
+                for (int dx = -1; dx <= 1 && !near; dx++) {
+                    near = art_ink(a, x + dx, y + dy);
+                }
+            }
+            if (near) {
+                put(a->x + x, a->y + y, !art_ink(a, x, y));
+            }
+        }
+    }
+}
+
 static const char *const layer_names[] = {"BASE", "LOWER", "RAISE", "BOTH"};
+
+/* battery body, portrait coordinates */
+#define BAT_X 2
+#define BAT_Y 9
+#define BAT_W 32
+#define BAT_H 16
 
 void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
     g_buf = buf;
@@ -99,41 +139,42 @@ void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
 
     rect(0, 0, PARROT_PW, PARROT_PH, false);
 
-    /* battery: five cells, a nub, the percentage on the right */
+    /* battery: outlined body with five cells, a nub, the percentage right-aligned */
     int bat = s->battery > 100 ? 100 : s->battery;
     int cells = (bat + 19) / 20;
+    box(BAT_X, BAT_Y, BAT_W, BAT_H, true);
     for (int i = 0; i < 5; i++) {
-        int x = 4 + i * 10;
+        int x = BAT_X + 2 + i * 6;
         if (i < cells) {
-            rect(x, 9, 8, 16, true);
-        } else {
-            box(x, 9, 8, 16, true);
+            rect(x, BAT_Y + 2, 4, BAT_H - 4, true);
         }
     }
-    rect(54, 13, 2, 8, true);
+    rect(BAT_X + BAT_W, BAT_Y + 4, 2, BAT_H - 8, true);
+    if (s->usb) {
+        draw_art_haloed(&bolt_art);
+    }
+    int n = 0;
     if (bat >= 100) {
-        text("100", 86, 11, 2, true, RIGHT, 0); /* "100%" would hit the nub */
-    } else {
-        int n = 0;
-        if (bat >= 10) {
-            tmp[n++] = '0' + bat / 10;
-        }
-        tmp[n++] = '0' + bat % 10;
-        tmp[n++] = '%';
-        tmp[n] = 0;
-        text(tmp, 86, 11, 2, true, RIGHT, 1);
+        tmp[n++] = '1';
+        tmp[n++] = '0';
+    } else if (bat >= 10) {
+        tmp[n++] = '0' + bat / 10;
     }
+    tmp[n++] = '0' + bat % 10;
+    tmp[n++] = '%';
+    tmp[n] = 0;
+    text(tmp, 86, 10, 2, true, RIGHT, 1); /* "100%" = 43 px: x 43..85 */
 
     /* link: Wi-Fi style arcs, crossed and dashed when the dongle is lost */
     bitmap(s->link ? &arcs_link_img : &arcs_lost_img, true);
     text(s->link ? "LINK" : "LOST", 86, 38, 2, true, RIGHT, 1);
 
-    /* black badge: big white layer number, white parrot facing it, layer name and rule */
+    /* black panel: big white layer number on the left, the layer's conure on the right */
     rect(0, 62, PARROT_PW, PARROT_PH - 62, true);
     uint8_t layer = s->layer;
     char num = layer < 9 ? '1' + layer : '9';
-    glyph2(num, 2 * 8, 84, 9, false);
-    bitmap(&parrot_img, false);
-    text(layer < 4 ? layer_names[layer] : "", 26, 158, 1, false, CENTER, 2);
-    rect(4, 170, 80, 1, false);
+    glyph2(num, 2 * 4, 76, 8, false); /* 40x56 at x 4..43 */
+    text(layer < 4 ? layer_names[layer] : "", 24, 142, 1, false, CENTER, 2);
+    rect(4, 152, 40, 1, false);
+    draw_art(&conure_art[layer < 4 ? layer : 0], false);
 }

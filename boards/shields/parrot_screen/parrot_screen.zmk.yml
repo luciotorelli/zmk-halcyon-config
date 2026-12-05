@@ -1,6 +1,6 @@
 file_format: "1"
 id: parrot_screen
-name: Halcyon e-paper design F (parrot)
+name: Halcyon e-paper parrot screen (conure per layer)
 type: shield
 url: https://github.com/luciotorelli/zmk-halcyon-config
 requires: [vik]

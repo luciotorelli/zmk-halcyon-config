@@ -1,6 +1,6 @@
 /*
- * Halcyon e-paper status screen, design F ("parrot badge"), for the left (peripheral) half.
- * Battery and link come from this half, the active layer from the dongle through
+ * Halcyon e-paper status screen, with a conure per layer, for the left (peripheral) half.
+ * Battery, USB power and link come from this half, the active layer from the dongle through
  * zmk-central-states-relay. The screen is only redrawn when what it shows changes.
  *
  * SPDX-License-Identifier: MIT
@@ -18,6 +18,10 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
 #include <zmk/events/split_peripheral_status_changed.h>
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#include <zmk/usb.h>
+#include <zmk/events/usb_conn_state_changed.h>
+#endif
 #include <zmk/split/bluetooth/peripheral.h>
 #include <zmk/split/central-states/cache.h>
 #include <zmk/split/central-states/event.h>
@@ -43,24 +47,37 @@ static void redraw_if_changed(void) {
     shown = cur;
 }
 
-/* ---- battery (this half) ---- */
+/* ---- battery and USB power (this half) ---- */
 
 struct battery_state {
     uint8_t level;
+    bool usb;
 };
+
+static bool usb_powered(void) {
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+    return zmk_usb_is_powered();
+#else
+    return false;
+#endif
+}
 
 static void battery_update_cb(struct battery_state state) {
     cur.battery = state.level;
+    cur.usb = state.usb;
     redraw_if_changed();
 }
 
 static struct battery_state battery_get_state(const zmk_event_t *eh) {
-    return (struct battery_state){.level = zmk_battery_state_of_charge()};
+    return (struct battery_state){.level = zmk_battery_state_of_charge(), .usb = usb_powered()};
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(parrot_battery, struct battery_state, battery_update_cb,
                             battery_get_state)
 ZMK_SUBSCRIPTION(parrot_battery, zmk_battery_state_changed);
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+ZMK_SUBSCRIPTION(parrot_battery, zmk_usb_conn_state_changed);
+#endif
 
 /* ---- link to the dongle ---- */
 
@@ -112,6 +129,7 @@ lv_obj_t *zmk_display_status_screen(void) {
 
     cur.link = zmk_split_bt_peripheral_is_connected();
     cur.battery = zmk_battery_state_of_charge();
+    cur.usb = usb_powered();
     cur.layer = 0;
     redraw_if_changed();
 
