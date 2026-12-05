@@ -1,0 +1,8 @@
+file_format: "1"
+id: parrot_screen
+name: Halcyon e-paper design F (parrot)
+type: shield
+url: https://github.com/luciotorelli/zmk-halcyon-config
+requires: [vik]
+features:
+  - display

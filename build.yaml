@@ -1,6 +1,11 @@
 ---
 include:
   - board: halcyon_dongle//zmk
-    shield: halcyon_lily58_dongle
+    shield: halcyon_lily58_dongle csr_relay
     cmake-args: -DCONFIG_ZMK_STUDIO=y
     snippet: studio-rpc-usb-uart
+    artifact-name: halcyon_lily58_dongle-halcyon_dongle__zmk-zmk
+  - board: halcyon_wireless//zmk
+    shield: halcyon_lily58_left mod_battery_lipo mod_display_epaper_forest csr_relay parrot_screen
+    cmake-args: -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_HALCYON_EPAPER_WIDGET_STATUS=n
+    artifact-name: halcyon_lily58_left_epaper_parrot

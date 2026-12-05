@@ -1,0 +1,6 @@
+/* Turns on zmk-central-states-relay: the dongle sends the active layer to the halves. */
+/ {
+    central_states_relay {
+        compatible = "zmk,central-states-relay";
+    };
+};

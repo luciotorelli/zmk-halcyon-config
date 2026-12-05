@@ -1,0 +1,9 @@
+if SHIELD_PARROT_SCREEN
+
+config HALCYON_PARROT_SCREEN
+    bool "Halcyon e-paper status screen, design F (parrot badge)"
+    default y
+    select LV_USE_IMAGE
+    select LV_USE_CANVAS
+
+endif # SHIELD_PARROT_SCREEN

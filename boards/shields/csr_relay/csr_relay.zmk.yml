@@ -1,0 +1,5 @@
+file_format: "1"
+id: csr_relay
+name: Central states relay (layer to the halves)
+type: shield
+url: https://github.com/ArtemYurov/zmk-central-states-relay

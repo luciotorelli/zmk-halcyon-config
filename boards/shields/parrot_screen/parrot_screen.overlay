@@ -1,0 +1,3 @@
+/* Design F status screen for the left half's e-paper. Use together with
+ * mod_display_epaper_forest (display driver) and csr_relay (layer from the dongle),
+ * and build with -DCONFIG_HALCYON_EPAPER_WIDGET_STATUS=n so splitkb's own screen is left out. */
