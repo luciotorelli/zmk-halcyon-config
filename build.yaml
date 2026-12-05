@@ -2,7 +2,7 @@
 include:
   - board: halcyon_dongle//zmk
     shield: halcyon_lily58_dongle csr_relay
-    cmake-args: -DCONFIG_ZMK_STUDIO=y
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_BT_MAX_CONN=7 -DCONFIG_BT_MAX_PAIRED=7
     snippet: studio-rpc-usb-uart
     artifact-name: halcyon_lily58_dongle-halcyon_dongle__zmk-zmk
   - board: halcyon_wireless//zmk

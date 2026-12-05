@@ -22,14 +22,12 @@ static void dump(const char *dir, const char *name, struct parrot_state s) {
 
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : ".";
-    /* battery, link, layer, usb */
-    dump(dir, "layer1-pc-82", (struct parrot_state){82, true, 0, PARROT_USB_PC});
-    dump(dir, "layer2-battery-41", (struct parrot_state){41, true, 1, PARROT_USB_NONE});
-    dump(dir, "layer3-charge-100", (struct parrot_state){100, true, 2, PARROT_USB_POWER});
-    dump(dir, "layer4-pc-lost-12", (struct parrot_state){12, false, 3, PARROT_USB_PC});
-    dump(dir, "bat-5", (struct parrot_state){5, true, 0, PARROT_USB_NONE});
-    dump(dir, "bat-100-pc", (struct parrot_state){100, true, 0, PARROT_USB_PC});
-    dump(dir, "bat-0-charge", (struct parrot_state){0, true, 0, PARROT_USB_POWER});
-    dump(dir, "bat-41-pc", (struct parrot_state){41, true, 0, PARROT_USB_PC});
+    /* battery, link, layer, usb, battery_right, mode, profile */
+    dump(dir, "dongle-pc-82-64", (struct parrot_state){82, true, 0, PARROT_USB_PC, 64, PARROT_MODE_DONGLE, 0});
+    dump(dir, "bt1-battery-41-100", (struct parrot_state){41, true, 1, PARROT_USB_NONE, 100, PARROT_MODE_BT, 0});
+    dump(dir, "bt2-away-charge-100-7", (struct parrot_state){100, true, 2, PARROT_USB_POWER, 7, PARROT_MODE_BT_AWAY, 1});
+    dump(dir, "lost-12", (struct parrot_state){12, false, 3, PARROT_USB_PC, 55, PARROT_MODE_DONGLE, 0});
+    dump(dir, "cable-90-right-unknown", (struct parrot_state){90, true, 0, PARROT_USB_PC, PARROT_BATTERY_UNKNOWN, PARROT_MODE_CABLE, 0});
+    dump(dir, "bt5-5-0", (struct parrot_state){5, true, 0, PARROT_USB_NONE, 0, PARROT_MODE_BT, 4});
     return 0;
 }

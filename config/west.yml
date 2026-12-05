@@ -2,8 +2,6 @@ manifest:
   remotes:
     - name: splitkb
       url-base: https://github.com/splitkb
-    - name: artemyurov
-      url-base: https://github.com/ArtemYurov
     # Additional modules containing boards/shields/custom code can be listed here as well
     # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
   projects:
@@ -14,10 +12,5 @@ manifest:
     - name: zmk-halcyon-module
       remote: splitkb
       revision: main
-    # Community module (MIT): relays the active layer from the dongle to the left half e-paper.
-    # Pinned to a reviewed commit; bump only after re-reading the diff.
-    - name: zmk-central-states-relay
-      remote: artemyurov
-      revision: b06a339c5a440edd5ac4a90909d55b9e3b9b7a30
   self:
     path: config

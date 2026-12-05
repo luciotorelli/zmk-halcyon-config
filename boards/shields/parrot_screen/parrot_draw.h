@@ -1,5 +1,6 @@
-/* Parrot screen for the Halcyon e-paper, 88x184 portrait: battery, USB power or PC, link and
- * the active layer, with a different green-cheeked conure for each layer. */
+/* Parrot screen for the Halcyon e-paper, 88x184 portrait: the battery of both halves, where
+ * the keys are going (dongle, a Bluetooth profile or cable) and the active layer, with a
+ * different green-cheeked conure for each layer. */
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -7,18 +8,30 @@
 #define PARROT_PW 88  /* portrait width  = landscape height */
 #define PARROT_PH 184 /* portrait height = landscape width  */
 
+#define PARROT_BATTERY_UNKNOWN 255
+
 /* All fields are one byte so memcmp() on the struct is safe (no padding). */
 struct parrot_state {
-    uint8_t battery; /* 0..100 */
-    bool link;       /* peripheral connected to the dongle */
-    uint8_t layer;   /* active layer index, 0-based */
-    uint8_t usb;     /* enum parrot_usb */
+    uint8_t battery;       /* this (left) half, 0..100 */
+    bool link;             /* this half connected to the dongle */
+    uint8_t layer;         /* active layer index, 0-based */
+    uint8_t usb;           /* enum parrot_usb, this half */
+    uint8_t battery_right; /* the other half, 0..100 or PARROT_BATTERY_UNKNOWN */
+    uint8_t mode;          /* enum parrot_mode: where the keys are going */
+    uint8_t profile;       /* Bluetooth profile, 0-based (shown 1..5) */
 };
 
 enum parrot_usb {
     PARROT_USB_NONE = 0,  /* on battery */
     PARROT_USB_POWER = 1, /* USB power only: a charger or a charge-only cable */
     PARROT_USB_PC = 2,    /* a computer enumerated this half over USB (data connection) */
+};
+
+enum parrot_mode {
+    PARROT_MODE_DONGLE = 0,  /* the dongle types to its computer over USB */
+    PARROT_MODE_BT = 1,      /* typing to a Bluetooth profile that is connected */
+    PARROT_MODE_BT_AWAY = 2, /* a Bluetooth profile is selected but its device is not connected */
+    PARROT_MODE_CABLE = 3,   /* a half is the main half and types over its own USB cable */
 };
 
 /* Draws the whole screen into an 8-bit (L8) landscape buffer, PARROT_PH wide and PARROT_PW

@@ -81,7 +81,7 @@ static void text(const char *t, int x, int y, int s, bool black, enum align a, i
     }
 }
 
-static void bitmap(const struct pbm *p, bool black) {
+__attribute__((unused)) static void bitmap(const struct pbm *p, bool black) {
     int bpr = (p->w + 7) / 8;
     for (int y = 0; y < p->h; y++) {
         for (int x = 0; x < p->w; x++) {
@@ -128,37 +128,48 @@ static void draw_art_haloed(const struct art *a) {
 
 static const char *const layer_names[] = {"BASE", "LOWER", "RAISE", "BOTH"};
 
-/* battery body, portrait coordinates */
-#define BAT_X 2
-#define BAT_Y 9
-#define BAT_W 23
-#define BAT_H 16
+/* the art at (x, y) instead of where it was drawn */
+static void draw_art_at(const struct art *a, int x, int y, bool haloed) {
+    struct art m = *a;
+    m.x = x;
+    m.y = y;
+    if (haloed) {
+        draw_art_haloed(&m);
+    } else {
+        draw_art(&m, true);
+    }
+}
 
-void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
-    g_buf = buf;
-    g_stride = stride;
-    char tmp[8];
+/* battery body, relative to its row */
+#define BAT_X 15
+#define BAT_W 25
+#define BAT_H 14
 
-    rect(0, 0, PARROT_PW, PARROT_PH, false);
+/* one battery row: side letter, body with five 20% cells and a nub, this half's USB mark
+ * inside the body, the percentage right-aligned at x 85 ("100%" = x 43..85), "--" if unknown */
+static void battery_row(int y, char side, uint8_t level, uint8_t usb) {
+    char tmp[6];
+    tmp[0] = side;
+    tmp[1] = 0;
+    text(tmp, 2, y, 2, true, LEFT, 1);
 
-    /* battery: outlined body with five 20% cells and a nub (x 2..26), the percentage
-     * right-aligned (x 43..85 for "100%"), and between them the PC mark (x 29..39) */
-    int bat = s->battery > 100 ? 100 : s->battery;
+    box(BAT_X, y, BAT_W, BAT_H, true);
+    rect(BAT_X + BAT_W, y + 4, 2, BAT_H - 8, true);
+    if (level == PARROT_BATTERY_UNKNOWN) {
+        text("--", 86, y, 2, true, RIGHT, 1);
+        return;
+    }
+    int bat = level > 100 ? 100 : level;
     int cells = (bat + 19) / 20;
-    box(BAT_X, BAT_Y, BAT_W, BAT_H, true);
-    for (int i = 0; i < 5; i++) {
-        int x = BAT_X + 2 + i * 4;
-        if (i < cells) {
-            rect(x, BAT_Y + 2, 3, BAT_H - 4, true);
-        }
+    for (int i = 0; i < cells; i++) {
+        rect(BAT_X + 2 + i * 4, y + 2, 3, BAT_H - 4, true);
     }
-    rect(BAT_X + BAT_W, BAT_Y + 4, 2, BAT_H - 8, true);
-    if (s->usb != PARROT_USB_NONE) {
-        draw_art_haloed(&bolt_art); /* any USB power, charger or PC */
+    if (usb == PARROT_USB_POWER) {
+        draw_art_at(&bolt_art, BAT_X + 8, y + 1, true);
+    } else if (usb == PARROT_USB_PC) {
+        draw_art_at(&pc_art, BAT_X + 7, y + 2, true);
     }
-    if (s->usb == PARROT_USB_PC) {
-        draw_art(&pc_art, true); /* a computer sees this half over USB */
-    }
+
     int n = 0;
     if (bat >= 100) {
         tmp[n++] = '1';
@@ -169,11 +180,62 @@ void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
     tmp[n++] = '0' + bat % 10;
     tmp[n++] = '%';
     tmp[n] = 0;
-    text(tmp, 86, 10, 2, true, RIGHT, 1); /* "100%" = 43 px: x 43..85 */
+    text(tmp, 86, y, 2, true, RIGHT, 1);
+}
 
-    /* link: Wi-Fi style arcs, crossed and dashed when the dongle is lost */
-    bitmap(s->link ? &arcs_link_img : &arcs_lost_img, true);
-    text(s->link ? "LINK" : "LOST", 86, 38, 2, true, RIGHT, 1);
+/* where the keys are going: a black pill with white words while typing goes somewhere, an
+ * outline when it can not (Bluetooth device away, dashed; or this half lost the dongle) */
+#define MODE_Y 37
+#define MODE_H 20
+
+static void mode_row(const struct parrot_state *s) {
+    char tmp[8];
+    const char *label;
+    bool live = true;
+    if (!s->link) {
+        label = "LOST";
+        live = false;
+    } else if (s->mode == PARROT_MODE_DONGLE) {
+        label = "DONGLE";
+    } else if (s->mode == PARROT_MODE_CABLE) {
+        label = "CABLE";
+    } else {
+        tmp[0] = 'B';
+        tmp[1] = 'T';
+        tmp[2] = ' ';
+        tmp[3] = '1' + (s->profile < 9 ? s->profile : 8);
+        tmp[4] = 0;
+        label = tmp;
+        live = s->mode == PARROT_MODE_BT;
+    }
+    if (live) {
+        rect(2, MODE_Y + 1, 84, MODE_H - 2, true);
+        rect(3, MODE_Y, 82, MODE_H, true); /* 1 px rounded corners */
+    } else {
+        rect(3, MODE_Y, 82, 1, true);
+        rect(3, MODE_Y + MODE_H - 1, 82, 1, true);
+        rect(2, MODE_Y + 1, 1, MODE_H - 2, true);
+        rect(85, MODE_Y + 1, 1, MODE_H - 2, true);
+        if (s->link) {
+            /* dashed inner line: profile selected, waiting for its device */
+            for (int x = 6; x < 82; x += 4) {
+                rect(x, MODE_Y + 2, 2, 1, true);
+                rect(x, MODE_Y + MODE_H - 3, 2, 1, true);
+            }
+        }
+    }
+    text(label, 44, MODE_Y + 3, 2, !live, CENTER, 1);
+}
+
+void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
+    g_buf = buf;
+    g_stride = stride;
+
+    rect(0, 0, PARROT_PW, PARROT_PH, false);
+
+    battery_row(2, 'L', s->battery, s->usb);
+    battery_row(19, 'R', s->link ? s->battery_right : PARROT_BATTERY_UNKNOWN, PARROT_USB_NONE);
+    mode_row(s);
 
     /* black panel: big white layer number on the left, the layer's conure on the right */
     rect(0, 62, PARROT_PW, PARROT_PH - 62, true);
@@ -182,5 +244,6 @@ void parrot_render(uint8_t *buf, int stride, const struct parrot_state *s) {
     glyph2xy(num, 2 * 4, 70, 8, 12, false); /* 40x84 at x 4..43, y 70..153 */
     text(layer < 4 ? layer_names[layer] : "", 24, 161, 1, false, CENTER, 2);
     rect(4, 171, 40, 1, false);
-    draw_art(&conure_art[layer < 4 ? layer : 0], false);
+    static const uint8_t art_for_layer[] = {0, 3, 2, 3}; /* LOWER shows the pair too */
+    draw_art(&conure_art[layer < 4 ? art_for_layer[layer] : 0], false);
 }

@@ -7,6 +7,7 @@
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/rgb.h>
 
 / {
@@ -97,13 +98,13 @@
         tri_layer {
             display-name = "Tri-Layer";
 // ------------------------------------------------------------------------------------------------------------
-// |     |     |     |     |     |     |                   |     |       |       |       |       |       |
+// |     | BT1 | BT2 | BT3 | BT4 | BT5 |                   |USB<>BT|  USB  |  BT   |       |       |       |
 // |     |     |     |     |     |     |                   |     |       |       |       |       |       |
 // |     |     |     |     |     |     |                   |     | RGB_ON|RGB_EFF|RGB_HUI|RGB_SAI|RGB_BRI|
 // |     |     |     |     |     |     |        |  |       |     |RGB_OFF|RGB_EFR|RGB_HUD|RGB_SAD|RGB_BRD|
 //                   |     |     |     |        |  |       |     |       |       |
             bindings = <
-&trans &trans &trans &trans &trans &trans                 &trans &trans          &trans          &trans          &trans          &trans
+&trans &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4     &out OUT_TOG &out OUT_USB &out OUT_BLE &trans &trans &trans
 &trans &trans &trans &trans &trans &trans                 &trans &trans          &trans          &trans          &trans          &trans
 &trans &trans &trans &trans &trans &trans                 &trans &rgb_ug RGB_ON  &rgb_ug RGB_EFF &rgb_ug RGB_HUI &rgb_ug RGB_SAI &rgb_ug RGB_BRI
 &trans &trans &trans &trans &trans &trans &trans   &trans &trans &rgb_ug RGB_OFF &rgb_ug RGB_EFR &rgb_ug RGB_HUD &rgb_ug RGB_SAD &rgb_ug RGB_BRD

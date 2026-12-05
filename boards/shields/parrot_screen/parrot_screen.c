@@ -1,7 +1,8 @@
 /*
  * Halcyon e-paper status screen, with a conure per layer, for the left (peripheral) half.
- * Battery, USB (power only or a computer) and link come from this half, the active layer
- * from the dongle through zmk-central-states-relay. The screen is only redrawn when what it shows changes.
+ * Battery, USB (power only or a computer) and link come from this half; the active layer,
+ * the output mode (dongle USB or a BT profile) and the other half's battery come from the
+ * dongle through the csr_relay shield. The screen is only redrawn when what it shows changes.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -25,6 +26,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/split/bluetooth/peripheral.h>
 #include <zmk/split/central-states/cache.h>
 #include <zmk/split/central-states/event.h>
+#include <zmk/endpoints_types.h>
 
 #include "parrot_draw.h"
 
@@ -129,23 +131,43 @@ static struct link_state link_get_state(const zmk_event_t *eh) {
 ZMK_DISPLAY_WIDGET_LISTENER(parrot_link, struct link_state, link_update_cb, link_get_state)
 ZMK_SUBSCRIPTION(parrot_link, zmk_split_peripheral_status_changed);
 
-/* ---- active layer, relayed from the dongle ---- */
+/* ---- relayed from the dongle: layer, output mode, the other half's battery ---- */
 
-struct layer_state {
-    uint8_t index;
+struct relay_state {
+    uint8_t layer;
+    uint8_t mode;
+    uint8_t profile;
+    uint8_t other_battery;
 };
 
-static void layer_update_cb(struct layer_state state) {
-    cur.layer = state.index;
+static void relay_update_cb(struct relay_state state) {
+    cur.layer = state.layer;
+    cur.mode = state.mode;
+    cur.profile = state.profile;
+    cur.battery_right = state.other_battery;
     redraw_if_changed();
 }
 
-static struct layer_state layer_get_state(const zmk_event_t *eh) {
-    return (struct layer_state){.index = csr_cache_get_active_layer()};
+static struct relay_state relay_get_state(const zmk_event_t *eh) {
+    struct relay_state s = {
+        .layer = csr_cache_get_active_layer(),
+        .profile = csr_cache_get_active_profile(),
+        .mode = PARROT_MODE_DONGLE,
+        .other_battery = PARROT_BATTERY_UNKNOWN,
+    };
+    /* USB out = typing goes through the dongle's cable; BLE = one of the dongle's BT profiles */
+    if (csr_cache_get_transport() == ZMK_TRANSPORT_BLE) {
+        s.mode = csr_cache_get_flag(CSR_FLAG_CONNECTED) ? PARROT_MODE_BT : PARROT_MODE_BT_AWAY;
+    }
+    uint8_t you = csr_cache_get_you();
+    if (you < CSR_BATT_SLOTS) {
+        s.other_battery = csr_cache_get_peripheral_battery(you ^ 1);
+    }
+    return s;
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(parrot_layer, struct layer_state, layer_update_cb, layer_get_state)
-ZMK_SUBSCRIPTION(parrot_layer, zmk_central_states_changed);
+ZMK_DISPLAY_WIDGET_LISTENER(parrot_relay, struct relay_state, relay_update_cb, relay_get_state)
+ZMK_SUBSCRIPTION(parrot_relay, zmk_central_states_changed);
 
 /* ---- screen ---- */
 
@@ -160,11 +182,13 @@ lv_obj_t *zmk_display_status_screen(void) {
     cur.battery = zmk_battery_state_of_charge();
     cur.usb = usb_state();
     cur.layer = 0;
+    cur.battery_right = PARROT_BATTERY_UNKNOWN;
+    cur.mode = PARROT_MODE_DONGLE;
     redraw_if_changed();
 
     parrot_battery_init();
     parrot_link_init();
-    parrot_layer_init();
+    parrot_relay_init();
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     /* a computer may finish setting the half up just after boot: look again once it settles */
     k_work_reschedule_for_queue(zmk_display_work_q(), &usb_work, USB_SETTLE);
