@@ -18,6 +18,41 @@
             bindings = <&kp N5>, <&studio_unlock>;
             mods = <(MOD_LSFT)>;
         };
+
+        bt_1: bt_1 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "BT 1";
+            bindings = <&macro_tap &out OUT_BLE &bt BT_SEL 0>;
+        };
+
+        bt_2: bt_2 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "BT 2";
+            bindings = <&macro_tap &out OUT_BLE &bt BT_SEL 1>;
+        };
+
+        bt_3: bt_3 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "BT 3";
+            bindings = <&macro_tap &out OUT_BLE &bt BT_SEL 2>;
+        };
+
+        bt_4: bt_4 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "BT 4";
+            bindings = <&macro_tap &out OUT_BLE &bt BT_SEL 3>;
+        };
+
+        bt_5: bt_5 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "BT 5";
+            bindings = <&macro_tap &out OUT_BLE &bt BT_SEL 4>;
+        };
     };
 };
 
@@ -78,17 +113,18 @@
         raise_layer {
             display-name = "Raise Layer";
 // ------------------------------------------------------------------------------------------------------------
-// |       |  F1 |  F2 |  F3  |  F4  |  F5  |                   |  F6  |  F7   |  F8   |  F9  |  F10  |       |
-// |   `   |  1  |  UP |  3   |  4   |  5   |                   |  6   |   7   |   8   |  9   |   0   |       |
-// |   F1  | LEFT| DOWN| RIGHT|  F5  |  F6  |                   |      |   <-  |   v   |  ^   |  ->   |       |
-// |   F7  |  F8 |  F9 |  F10 |  F11 |  F12 |        |  |       |  +   |   -   |   =   |  [   |   ]   |   \   |
+// |       | BT1 | BT2 | BT3  | BT4  | BT5  |                   |DONGLE|       |       |      |       |       |
+// |       | LTOG| BRI+|      |      |      |                   |      |       |       |      |       |       |
+// |       | EFF-| BRI-| EFF+ |      |      |                   |      |       |       |      |       |       |
+// |       |     |     |      |      |      |        |  |       |      |       |       |      |       |       |
 //                     |      |      |      |        |  |       |      |       |       |
+// BTn = switch to Bluetooth and select profile n. LTOG = lights on/off. Blank = falls through.
             bindings = <
-&trans    &kp F1 &kp F2 &kp F3  &kp F4  &kp F5                       &kp F6      &kp F7    &kp F8    &kp F9   &kp F10   &trans
-&kp GRAVE &kp N1 &kp UP &kp N3  &kp N4  &kp N5                       &kp N6      &kp N7    &kp N8    &kp N9   &kp N0    &trans
-&kp F1    &kp LEFT &kp DOWN &kp RIGHT  &kp F5  &kp F6                       &trans      &kp LEFT  &kp DOWN  &kp UP   &kp RIGHT &trans
-&kp F7    &kp F8 &kp F9 &kp F10 &kp F11 &kp F12   &trans   &trans    &kp KP_PLUS &kp MINUS &kp EQUAL &kp LBKT &kp RBKT  &kp BSLH
-                        &trans  &trans  &trans    &trans   &trans    &trans      &trans    &trans
+&trans &bt_1          &bt_2          &bt_3          &bt_4   &bt_5                     &out OUT_USB &none  &none  &none  &none  &trans
+&trans &rgb_ug RGB_TOG &rgb_ug RGB_BRI &trans         &trans  &trans                    &trans       &trans &trans &trans &trans &trans
+&trans &rgb_ug RGB_EFR &rgb_ug RGB_BRD &rgb_ug RGB_EFF &trans  &trans                    &trans       &trans &trans &trans &trans &trans
+&trans &trans          &trans          &trans          &trans  &trans  &trans    &trans  &trans       &trans &trans &trans &trans &trans
+                                       &trans          &trans  &trans  &trans    &trans  &trans       &trans &trans
 
 &trans &trans &trans &trans &trans                                                          &trans &trans &trans &trans &trans
             >;
